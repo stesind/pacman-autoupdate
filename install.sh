@@ -146,12 +146,52 @@ wait_for_network() {
     return 1
 }
 
+parse_upgraded_packages() {
+    local updates_log="$1"
+    awk '
+        /upgrading / {
+            for (i = 1; i <= NF; i++) {
+                if ($i == "upgrading" && i < NF) {
+                    pkg = $(i + 1)
+                    gsub(/\r/, "", pkg)
+                    if (!(pkg in seen)) {
+                        print pkg
+                        seen[pkg] = 1
+                    }
+                    break
+                }
+            }
+        }
+    ' "$updates_log"
+}
+
+format_package_list() {
+    local pkgs="$1"
+    local max="${2:-10}"
+    local total shown rest
+
+    if [ -z "$pkgs" ]; then
+        printf 'keine'
+        return
+    fi
+
+    total=$(printf '%s\n' "$pkgs" | grep -c . || true)
+    if [ "$total" -le "$max" ]; then
+        printf '%s\n' "$pkgs" | head -n "$max" | paste -sd ',' - | sed 's/,/, /g'
+    else
+        shown=$(printf '%s\n' "$pkgs" | head -n "$max" | paste -sd ',' - | sed 's/,/, /g')
+        rest=$((total - max))
+        printf '%s, ... und %d weitere' "$shown" "$rest"
+    fi
+}
+
 OUT=$(mktemp)
 trap 'rm -f "$OUT"' EXIT
 
 echo "=== Auto-Update $(date -Is) ==="
 
 if ! wait_for_network; then
+    echo "[pacman-auto-update] Status: fehlgeschlagen (kein Netzwerk/DNS verfuegbar)"
     notify_desktop "Pacman Auto-Update fehlgeschlagen" \
         "Kein Netzwerk/DNS verfuegbar - Update abgebrochen." "critical"
     echo "Fehler: Kein Netzwerk/DNS verfuegbar - Update abgebrochen." >&2
@@ -159,23 +199,43 @@ if ! wait_for_network; then
 fi
 
 if pacman -Syu --noconfirm --needed 2>&1 | tee "$OUT"; then
-    UPGRADED=$(grep -Ec 'upgrading ' "$OUT" || true)
+    PKG_LIST=$(parse_upgraded_packages "$OUT")
+    PKG_COUNT=$(printf '%s\n' "$PKG_LIST" | grep -c . || true)
 
-    if [ "$UPGRADED" -gt 0 ]; then
+    if [ "$PKG_COUNT" -gt 0 ]; then
+        PKG_FULL=$(printf '%s\n' "$PKG_LIST" | paste -sd ',' - | sed 's/,/, /g')
+        PKG_PREVIEW=$(format_package_list "$PKG_LIST" 10)
+
+        echo "[pacman-auto-update] Status: erfolgreich"
+        echo "[pacman-auto-update] Aktualisierte Pakete (${PKG_COUNT}): ${PKG_FULL}"
+
         notify_desktop "Pacman Auto-Update erfolgreich" \
-            "$UPGRADED Pakete wurden aktualisiert." "normal"
+            "${PKG_COUNT} Pakete aktualisiert:
+${PKG_PREVIEW}" "normal"
     else
+        echo "[pacman-auto-update] Status: erfolgreich (bereits aktuell, keine Pakete aktualisiert)"
         notify_desktop "Pacman Auto-Update" \
             "System ist bereits aktuell - keine Updates installiert." "low"
     fi
 
     if reboot_needed "$OUT"; then
+        echo "[pacman-auto-update] Neustart erforderlich"
         notify_desktop "Neustart erforderlich" \
             "Die Systemupdates benoetigen einen Neustart." "normal"
     fi
 else
     rc=$?
     ERR=$(grep -E 'error:|error target|failed|conflict' "$OUT" | tail -n 3 | tr '\n' ' ')
+    PKG_LIST=$(parse_upgraded_packages "$OUT")
+    PKG_COUNT=$(printf '%s\n' "$PKG_LIST" | grep -c . || true)
+
+    echo "[pacman-auto-update] Status: fehlgeschlagen (Exit-Code ${rc})"
+    [ -n "$ERR" ] && echo "[pacman-auto-update] Fehler: ${ERR}"
+    if [ "$PKG_COUNT" -gt 0 ]; then
+        PKG_FULL=$(printf '%s\n' "$PKG_LIST" | paste -sd ',' - | sed 's/,/, /g')
+        echo "[pacman-auto-update] Vor Fehler aktualisierte Pakete (${PKG_COUNT}): ${PKG_FULL}"
+    fi
+
     notify_desktop "Pacman Auto-Update fehlgeschlagen" \
         "Exit-Code $rc${ERR:+: $ERR}" "critical"
     exit "$rc"

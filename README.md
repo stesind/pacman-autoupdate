@@ -30,9 +30,17 @@ sudo ./install.sh --uninstall
 
 Das Update-Skript benachrichtigt alle aktiven grafischen Sitzungen per `notify-send`:
 
-- erfolgreiche Updates (Anzahl aktualisierter Pakete)
+- erfolgreiche Updates (Anzahl und Paketliste, bei vielen Paketen gekürzt mit „… und N weitere“)
 - fehlgeschlagene Updates (Exit-Code und Fehlerauszug, Urgency `critical`)
 - erforderlichen Neustart (z. B. nach Kernel-, Microcode-Update oder `/run/reboot-required`)
+
+Zusätzlich schreibt das Skript einen klaren Status-Eintrag mit der vollständigen Liste der aktualisierten Pakete ins Journal:
+
+```text
+[pacman-auto-update] Status: erfolgreich
+[pacman-auto-update] Aktualisierte Pakete (3): linux, mesa, firefox
+[pacman-auto-update] Neustart erforderlich
+```
 
 Die Benachrichtigung erscheint nur, wenn zum Laufzeitpunkt eine grafische Sitzung angemeldet ist.
 
