@@ -2,6 +2,8 @@
 
 [Deutsche Version](README.md)
 
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
+
 Automatic pacman system updates via a systemd timer, including desktop notifications for active Wayland/X11 sessions.
 
 ## Installation
@@ -99,3 +101,9 @@ OnCalendar=*-*-* 18:00:00
 
 - Arch Linux or CachyOS with `systemd` and `pacman`
 - `libnotify` (`notify-send`) for desktop notifications; installed automatically by the installer if needed
+
+## Legal
+
+- [Disclaimer](DISCLAIMER.md)
+- [Privacy Policy](PRIVACY.md)
+- License: [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`)
