@@ -1,5 +1,7 @@
 # pacman-auto-update
 
+[English version](README.en.md)
+
 Automatische Pacman-Systemupdates per systemd-Timer inklusive Desktop-Benachrichtigungen für aktive Wayland-/X11-Sitzungen.
 
 ## Installation
