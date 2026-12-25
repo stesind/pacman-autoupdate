@@ -135,10 +135,28 @@ reboot_needed() {
     return 1
 }
 
+wait_for_network() {
+    local i
+    for i in $(seq 1 30); do
+        if getent hosts archlinux.org >/dev/null 2>&1; then
+            return 0
+        fi
+        sleep 2
+    done
+    return 1
+}
+
 OUT=$(mktemp)
 trap 'rm -f "$OUT"' EXIT
 
 echo "=== Auto-Update $(date -Is) ==="
+
+if ! wait_for_network; then
+    notify_desktop "Pacman Auto-Update fehlgeschlagen" \
+        "Kein Netzwerk/DNS verfuegbar - Update abgebrochen." "critical"
+    echo "Fehler: Kein Netzwerk/DNS verfuegbar - Update abgebrochen." >&2
+    exit 1
+fi
 
 if pacman -Syu --noconfirm --needed 2>&1 | tee "$OUT"; then
     UPGRADED=$(grep -Ec 'upgrading ' "$OUT" || true)

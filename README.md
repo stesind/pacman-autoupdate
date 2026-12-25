@@ -22,7 +22,7 @@ sudo ./install.sh --uninstall
 
 ## Was wird installiert?
 
-- `/usr/local/bin/pacman-auto-update.sh` – führt `pacman -Syu --noconfirm --needed` mit Lock-Schutz aus
+- `/usr/local/bin/pacman-auto-update.sh` – führt `pacman -Syu --noconfirm --needed` mit Lock-Schutz aus und wartet vorher bis zu 60 Sekunden auf funktionierendes Netzwerk/DNS (wichtig nach Resume aus Suspend)
 - `/etc/systemd/system/pacman-auto-update.service` – Oneshot-Service
 - `/etc/systemd/system/pacman-auto-update.timer` – täglicher Timer mit zufälliger Verzögerung (`Persistent=true`)
 
