@@ -8,6 +8,17 @@ Automatische Pacman-Systemupdates per systemd-Timer inklusive Desktop-Benachrich
 sudo ./install.sh
 ```
 
+Optionale Parameter für Benachrichtigungen:
+
+```bash
+sudo ./install.sh --max-packages 10 --timeout-ms 30000
+```
+
+- `--max-packages <N>`: maximale Paketanzahl in der Benachrichtigung (`0` = alle)
+- `--timeout-ms <MS>`: Anzeigedauer in Millisekunden (`0` = nie automatisch ausblenden)
+
+Die Werte werden als Drop-in unter `/etc/systemd/system/pacman-auto-update.service.d/10-install-options.conf` abgelegt. Ohne die Optionen gelten die Skript-Standardwerte (`alle Pakete`, `15000 ms`).
+
 Optional direkt einmal ausführen:
 
 ```bash

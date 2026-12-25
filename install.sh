@@ -6,9 +6,13 @@ SERVICE_NAME="pacman-auto-update"
 BIN_PATH="/usr/local/bin/${SERVICE_NAME}.sh"
 SERVICE_PATH="/etc/systemd/system/${SERVICE_NAME}.service"
 TIMER_PATH="/etc/systemd/system/${SERVICE_NAME}.timer"
+DROPIN_DIR="/etc/systemd/system/${SERVICE_NAME}.service.d"
+DROPIN_PATH="${DROPIN_DIR}/10-install-options.conf"
 
 MODE="install"
 RUN_NOW=0
+NOTIFY_MAX_PACKAGES=""
+NOTIFY_TIMEOUT_MS=""
 
 usage() {
     cat <<EOF
@@ -19,9 +23,11 @@ aktive grafische Sitzungen (Wayland/X11) über notify-send über Erfolg,
 Fehler oder einen erforderlichen Neustart.
 
 Optionen:
-  --run-now     Nach der Installation einmal sofort ausführen
-  --uninstall   Dienst, Timer und Skript wieder entfernen
-  -h, --help    Diese Hilfe anzeigen
+  --run-now               Nach der Installation einmal sofort ausführen
+  --max-packages <N>      Maximale Paketanzahl in der Benachrichtigung (0 = alle)
+  --timeout-ms <MS>       Anzeigedauer der Benachrichtigung in ms (0 = nie ausblenden)
+  --uninstall             Dienst, Timer und Skript wieder entfernen
+  -h, --help              Diese Hilfe anzeigen
 EOF
 }
 
@@ -30,6 +36,22 @@ while [ $# -gt 0 ]; do
         --run-now)
             RUN_NOW=1
             shift
+            ;;
+        --max-packages)
+            NOTIFY_MAX_PACKAGES="${2:-}"
+            if ! printf '%s' "${NOTIFY_MAX_PACKAGES}" | grep -Eq '^[0-9]+$'; then
+                echo "Fehler: --max-packages erwartet eine ganze Zahl >= 0." >&2
+                exit 1
+            fi
+            shift 2
+            ;;
+        --timeout-ms)
+            NOTIFY_TIMEOUT_MS="${2:-}"
+            if ! printf '%s' "${NOTIFY_TIMEOUT_MS}" | grep -Eq '^[0-9]+$'; then
+                echo "Fehler: --timeout-ms erwartet eine ganze Zahl >= 0." >&2
+                exit 1
+            fi
+            shift 2
             ;;
         --uninstall)
             MODE="uninstall"
@@ -55,7 +77,8 @@ fi
 if [ "${MODE}" = "uninstall" ]; then
     systemctl disable --now "${SERVICE_NAME}.timer" 2>/dev/null || true
     systemctl stop "${SERVICE_NAME}.service" 2>/dev/null || true
-    rm -f "${BIN_PATH}" "${SERVICE_PATH}" "${TIMER_PATH}"
+    rm -f "${BIN_PATH}" "${SERVICE_PATH}" "${TIMER_PATH}" "${DROPIN_PATH}"
+    rmdir "${DROPIN_DIR}" 2>/dev/null || true
     systemctl daemon-reload
     echo "pacman-auto-update wurde deinstalliert."
     exit 0
@@ -281,6 +304,23 @@ WantedBy=timers.target
 TIMER_EOF
 chmod 0644 "${TIMER_PATH}"
 
+if [ -n "${NOTIFY_MAX_PACKAGES}" ] || [ -n "${NOTIFY_TIMEOUT_MS}" ]; then
+    install -d -m 0755 "${DROPIN_DIR}"
+    {
+        echo "[Service]"
+        if [ -n "${NOTIFY_MAX_PACKAGES}" ]; then
+            echo "Environment=NOTIFY_MAX_PACKAGES=${NOTIFY_MAX_PACKAGES}"
+        fi
+        if [ -n "${NOTIFY_TIMEOUT_MS}" ]; then
+            echo "Environment=NOTIFY_TIMEOUT_MS=${NOTIFY_TIMEOUT_MS}"
+        fi
+    } > "${DROPIN_PATH}"
+    chmod 0644 "${DROPIN_PATH}"
+else
+    rm -f "${DROPIN_PATH}"
+    rmdir "${DROPIN_DIR}" 2>/dev/null || true
+fi
+
 systemctl daemon-reload
 systemctl enable --now "${SERVICE_NAME}.timer"
 
@@ -294,6 +334,9 @@ echo "Installation abgeschlossen."
 echo "  Skript: ${BIN_PATH}"
 echo "  Service: ${SERVICE_PATH}"
 echo "  Timer:   ${TIMER_PATH}"
+if [ -n "${NOTIFY_MAX_PACKAGES}" ] || [ -n "${NOTIFY_TIMEOUT_MS}" ]; then
+    echo "  Notification-Drop-in: ${DROPIN_PATH}"
+fi
 echo
 echo "Status:"
 systemctl list-timers "${SERVICE_NAME}.timer" --no-pager || true
