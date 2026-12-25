@@ -6,6 +6,33 @@
 
 Automatic pacman system updates via a systemd timer, including desktop notifications for active Wayland/X11 sessions.
 
+## Clone Repository
+
+```bash
+# Via Gitea (HTTPS)
+git clone https://git.home.sindz.de/steffen/pacman-autoupdate.git
+
+# Alternatively via GitHub (HTTPS)
+git clone https://github.com/stesind/pacman-autoupdate.git
+```
+
+Via SSH:
+
+```bash
+# Gitea
+git clone ssh://git@git.home.sindz.de:2222/steffen/pacman-autoupdate.git
+
+# GitHub
+git clone git@github.com:stesind/pacman-autoupdate.git
+```
+
+Then change into the directory and install:
+
+```bash
+cd pacman-autoupdate
+sudo ./install.sh
+```
+
 ## Installation
 
 ```bash
