@@ -82,6 +82,11 @@ export LC_ALL=C
 # Kann z. B. per systemd-Drop-in ueber Environment=NOTIFY_MAX_PACKAGES=10 gesetzt werden.
 NOTIFY_MAX_PACKAGES="${NOTIFY_MAX_PACKAGES:-0}"
 
+# Anzeigedauer der Desktop-Benachrichtigung in Millisekunden (0 = nie automatisch ausblenden).
+# Hinweis: Nicht jeder Desktop respektiert diesen Wert (GNOME Shell ignoriert ihn meist).
+# Kann per systemd-Drop-in ueber Environment=NOTIFY_TIMEOUT_MS=30000 gesetzt werden.
+NOTIFY_TIMEOUT_MS="${NOTIFY_TIMEOUT_MS:-15000}"
+
 LOCK=/run/pacman-auto-update.lock
 exec 9>"$LOCK"
 flock -n 9 || exit 0
@@ -123,7 +128,7 @@ notify_desktop() {
         fi
 
         runuser -u "$user" -- env "${envs[@]}" \
-            /usr/bin/notify-send -a "Pacman Auto-Update" -u "$urgency" \
+            /usr/bin/notify-send -a "Pacman Auto-Update" -u "$urgency" -t "$NOTIFY_TIMEOUT_MS" \
             "$summary" "$body" >/dev/null 2>&1 || true
     done < <(loginctl list-sessions --no-legend 2>/dev/null)
 }

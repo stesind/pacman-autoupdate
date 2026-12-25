@@ -44,6 +44,23 @@ Zusätzlich schreibt das Skript einen klaren Status-Eintrag mit der vollständig
 
 Die Benachrichtigung erscheint nur, wenn zum Laufzeitpunkt eine grafische Sitzung angemeldet ist.
 
+## Konfiguration per systemd-Drop-in
+
+```bash
+sudo systemctl edit pacman-auto-update.service
+```
+
+```ini
+[Service]
+Environment=NOTIFY_MAX_PACKAGES=10
+Environment=NOTIFY_TIMEOUT_MS=30000
+```
+
+- `NOTIFY_MAX_PACKAGES`: maximale Anzahl Pakete in der Benachrichtigung, `0` = alle (Standard)
+- `NOTIFY_TIMEOUT_MS`: Anzeigedauer in Millisekunden, `0` = nie automatisch ausblenden (Standard: `15000`)
+
+Hinweis: Manche Desktop-Umgebungen ignorieren den Timeout (z. B. GNOME Shell) oder behandeln `critical`-Benachrichtigungen anders (z. B. KDE Plasma).
+
 ## Steuerung
 
 ```bash
