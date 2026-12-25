@@ -78,6 +78,10 @@ cat > "${BIN_PATH}" <<'SCRIPT_EOF'
 set -uo pipefail
 export LC_ALL=C
 
+# Maximale Anzahl Pakete in der Desktop-Benachrichtigung (0 = alle anzeigen).
+# Kann z. B. per systemd-Drop-in ueber Environment=NOTIFY_MAX_PACKAGES=10 gesetzt werden.
+NOTIFY_MAX_PACKAGES="${NOTIFY_MAX_PACKAGES:-0}"
+
 LOCK=/run/pacman-auto-update.lock
 exec 9>"$LOCK"
 flock -n 9 || exit 0
@@ -167,7 +171,7 @@ parse_upgraded_packages() {
 
 format_package_list() {
     local pkgs="$1"
-    local max="${2:-10}"
+    local max="${2:-0}"
     local total shown rest
 
     if [ -z "$pkgs" ]; then
@@ -176,8 +180,8 @@ format_package_list() {
     fi
 
     total=$(printf '%s\n' "$pkgs" | grep -c . || true)
-    if [ "$total" -le "$max" ]; then
-        printf '%s\n' "$pkgs" | head -n "$max" | paste -sd ',' - | sed 's/,/, /g'
+    if [ "$max" -le 0 ] || [ "$total" -le "$max" ]; then
+        printf '%s\n' "$pkgs" | paste -sd ',' - | sed 's/,/, /g'
     else
         shown=$(printf '%s\n' "$pkgs" | head -n "$max" | paste -sd ',' - | sed 's/,/, /g')
         rest=$((total - max))
@@ -204,7 +208,7 @@ if pacman -Syu --noconfirm --needed 2>&1 | tee "$OUT"; then
 
     if [ "$PKG_COUNT" -gt 0 ]; then
         PKG_FULL=$(printf '%s\n' "$PKG_LIST" | paste -sd ',' - | sed 's/,/, /g')
-        PKG_PREVIEW=$(format_package_list "$PKG_LIST" 10)
+        PKG_PREVIEW=$(format_package_list "$PKG_LIST" "$NOTIFY_MAX_PACKAGES")
 
         echo "[pacman-auto-update] Status: erfolgreich"
         echo "[pacman-auto-update] Aktualisierte Pakete (${PKG_COUNT}): ${PKG_FULL}"

@@ -30,7 +30,7 @@ sudo ./install.sh --uninstall
 
 Das Update-Skript benachrichtigt alle aktiven grafischen Sitzungen per `notify-send`:
 
-- erfolgreiche Updates (Anzahl und Paketliste, bei vielen Paketen gekürzt mit „… und N weitere“)
+- erfolgreiche Updates (Anzahl und vollständige Paketliste; optional über `NOTIFY_MAX_PACKAGES` in der Benachrichtigung limitierbar, `0` = alle)
 - fehlgeschlagene Updates (Exit-Code und Fehlerauszug, Urgency `critical`)
 - erforderlichen Neustart (z. B. nach Kernel-, Microcode-Update oder `/run/reboot-required`)
 
